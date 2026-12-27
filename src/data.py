@@ -21,7 +21,7 @@ def load_kaggle_data(file_path: str, preview_rows: int = 5) -> pd.DataFrame:
 
 def get_spark() -> SparkSession:
     """Create a remote Spark session via Databricks Connect (Serverless)."""
-    return DatabricksSession.builder.serverless().getOrCreate()
+    return DatabricksSession.builder.getOrCreate()
 
 
 def save_to_databricks(
@@ -29,13 +29,11 @@ def save_to_databricks(
     target_table: str,
     spark: SparkSession | None = None,
 ) -> None:
-    """Convert a pandas DataFrame to Spark and save it as a Bronze Delta table."""
+    """Convert a pandas DataFrame to Spark and save it as table."""
     if spark is None:
         spark = SparkSession.builder.getOrCreate()
 
-    spark_df = spark.createDataFrame(df).withColumn(
-        "_ingested_at", F.current_timestamp()
-    )
+    spark_df = spark.createDataFrame(df)
 
     (
         spark_df.write.format("delta")
@@ -54,8 +52,8 @@ if __name__ == "__main__":
 
     # 1. Frequency table (policies & claim counts)
     freq_df = load_kaggle_data("freMTPL2freq.csv")
-    save_to_databricks(freq_df, f"{CATALOG}.{SCHEMA}.bronze_freq", spark=spark)
+    save_to_databricks(freq_df, f"{CATALOG}.{SCHEMA}.frequency_dataset", spark=spark)
 
     # 2. Severity table (claim amounts)
     sev_df = load_kaggle_data("freMTPL2sev.csv")
-    save_to_databricks(sev_df, f"{CATALOG}.{SCHEMA}.bronze_sev", spark=spark)
+    save_to_databricks(sev_df, f"{CATALOG}.{SCHEMA}.severity_dataset", spark=spark)
